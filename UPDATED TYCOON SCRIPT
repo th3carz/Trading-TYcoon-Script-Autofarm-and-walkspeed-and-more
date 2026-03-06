@@ -1,0 +1,294 @@
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ParadiseUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- MAIN WINDOW
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0,500,0,330)
+main.Position = UDim2.new(0.3,0,0.3,0)
+main.BackgroundColor3 = Color3.fromRGB(120,70,190)
+main.Active = true
+main.Draggable = true
+main.Parent = gui
+
+-- TOP BAR
+local tabsBar = Instance.new("Frame")
+tabsBar.Size = UDim2.new(1,0,0,35)
+tabsBar.BackgroundColor3 = Color3.fromRGB(90,50,150)
+tabsBar.Parent = main
+
+-- PAGE HOLDER
+local pages = Instance.new("Frame")
+pages.Size = UDim2.new(1,0,1,-55)
+pages.Position = UDim2.new(0,0,0,35)
+pages.BackgroundTransparency = 1
+pages.Parent = main
+
+-- FOOTER
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1,0,0,20)
+footer.Position = UDim2.new(0,0,1,-20)
+footer.BackgroundTransparency = 1
+footer.Text = "Discord.gg/ParadiseCustoms"
+footer.TextColor3 = Color3.new(1,1,1)
+footer.TextScaled = true
+footer.Parent = main
+
+---------------------------------------------------
+-- TAB SYSTEM
+---------------------------------------------------
+
+local tabs = {"Main","Leaderstats","Settings"}
+local pagesTable = {}
+
+for i,name in ipairs(tabs) do
+
+    local tab = Instance.new("TextButton")
+    tab.Size = UDim2.new(0,160,1,0)
+    tab.Position = UDim2.new(0,(i-1)*160,0,0)
+    tab.Text = name
+    tab.BackgroundColor3 = Color3.fromRGB(110,60,180)
+    tab.TextColor3 = Color3.new(1,1,1)
+    tab.Parent = tabsBar
+
+    local page = Instance.new("Frame")
+    page.Size = UDim2.new(1,0,1,0)
+    page.Visible = (i == 1)
+    page.BackgroundTransparency = 1
+    page.Parent = pages
+
+    pagesTable[name] = page
+
+    tab.MouseButton1Click:Connect(function()
+        for _,p in pairs(pages:GetChildren()) do
+            if p:IsA("Frame") then
+                p.Visible = false
+            end
+        end
+        page.Visible = true
+    end)
+
+end
+
+---------------------------------------------------
+-- TOGGLE BUTTON FUNCTION
+---------------------------------------------------
+
+local function createToggle(parent,text,pos)
+
+    local toggle = Instance.new("TextButton")
+    toggle.Size = UDim2.new(0,200,0,40)
+    toggle.Position = pos
+    toggle.BackgroundColor3 = Color3.fromRGB(150,50,50)
+    toggle.TextColor3 = Color3.new(1,1,1)
+    toggle.Text = text.." : OFF"
+    toggle.Parent = parent
+
+    local state = false
+
+    toggle.MouseButton1Click:Connect(function()
+
+        state = not state
+
+        if state then
+            toggle.BackgroundColor3 = Color3.fromRGB(50,170,50)
+            toggle.Text = text.." : ON"
+        else
+            toggle.BackgroundColor3 = Color3.fromRGB(150,50,50)
+            toggle.Text = text.." : OFF"
+        end
+
+    end)
+
+    return toggle
+
+end
+
+---------------------------------------------------
+-- SLIDER FUNCTION
+---------------------------------------------------
+
+local function createSlider(parent,text,min,max,start,pos,callback)
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0,250,0,50)
+    frame.Position = pos
+    frame.BackgroundTransparency = 1
+    frame.Parent = parent
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,0,0,20)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Text = text.." : "..start
+    label.Parent = frame
+
+    local slider = Instance.new("Frame")
+    slider.Size = UDim2.new(1,0,0,10)
+    slider.Position = UDim2.new(0,0,0,30)
+    slider.BackgroundColor3 = Color3.fromRGB(80,40,120)
+    slider.Parent = frame
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0,10,1,0)
+    knob.BackgroundColor3 = Color3.new(1,1,1)
+    knob.Parent = slider
+
+    local dragging = false
+
+    knob.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+
+            local size = slider.AbsoluteSize.X
+            local pos = (input.Position.X - slider.AbsolutePosition.X) / size
+            pos = math.clamp(pos,0,1)
+
+            knob.Position = UDim2.new(pos,0,0,0)
+
+            local value = math.floor((min + (max-min)*pos))
+
+            label.Text = text.." : "..value
+
+            callback(value)
+
+        end
+    end)
+
+end
+
+---------------------------------------------------
+-- MAIN TAB
+---------------------------------------------------
+
+-- SPEED SLIDER
+createSlider(
+    pagesTable["Main"],
+    "Speed",
+    16,
+    100,
+    16,
+    UDim2.new(0,20,0,20),
+
+    function(val)
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.WalkSpeed = val
+        end
+    end
+)
+
+-- FLY TOGGLE
+local flyToggle = createToggle(
+    pagesTable["Main"],
+    "Fly",
+    UDim2.new(0,20,0,90)
+)
+
+-- FLY SPEED
+local flySpeed = 50
+
+createSlider(
+    pagesTable["Main"],
+    "Fly Speed",
+    20,
+    200,
+    50,
+    UDim2.new(0,20,0,150),
+
+    function(val)
+        flySpeed = val
+    end
+)
+
+---------------------------------------------------
+-- SIMPLE FLY SYSTEM
+---------------------------------------------------
+
+local flying = false
+local bodyVelocity
+
+flyToggle.MouseButton1Click:Connect(function()
+
+    flying = not flying
+
+    if flying then
+
+        local root = player.Character:WaitForChild("HumanoidRootPart")
+
+        bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(9e9,9e9,9e9)
+        bodyVelocity.Parent = root
+
+        RunService.RenderStepped:Connect(function()
+
+            if flying and bodyVelocity then
+
+                bodyVelocity.Velocity =
+                    workspace.CurrentCamera.CFrame.LookVector * flySpeed
+
+            end
+
+        end)
+
+    else
+
+        if bodyVelocity then
+            bodyVelocity:Destroy()
+        end
+
+    end
+
+end)
+
+---------------------------------------------------
+-- LEADERSTATS TAB
+---------------------------------------------------
+
+createToggle(
+    pagesTable["Leaderstats"],
+    "Visual Cash",
+    UDim2.new(0,20,0,20)
+)
+
+---------------------------------------------------
+-- SETTINGS TAB
+---------------------------------------------------
+
+local keybind = Enum.KeyCode.RightShift
+
+local keyLabel = Instance.new("TextLabel")
+keyLabel.Size = UDim2.new(0,250,0,40)
+keyLabel.Position = UDim2.new(0,20,0,20)
+keyLabel.BackgroundTransparency = 1
+keyLabel.TextColor3 = Color3.new(1,1,1)
+keyLabel.Text = "Menu Keybind: RightShift"
+keyLabel.Parent = pagesTable["Settings"]
+
+---------------------------------------------------
+-- KEYBIND OPEN/CLOSE
+---------------------------------------------------
+
+UIS.InputBegan:Connect(function(input,gp)
+
+    if not gp and input.KeyCode == keybind then
+        main.Visible = not main.Visible
+    end
+
+end)
